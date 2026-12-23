@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>.Kravaviy — Демо-подарунки</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #231642 0%, #0d0b16 70%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(20, 17, 34, 0.92);
+      border: 1px solid rgba(168, 120, 255, 0.25);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.18);
+      color: #b79eff;
+      margin: 0 auto 10px;
+    }
+    .header { text-align: center; margin-bottom: 16px; }
+    .title { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+    .subtitle { font-size: 13px; color: #b6b0cc; }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-label { font-size: 11px; color: #9c95b8; text-transform: uppercase; }
+    .card-val { font-size: 22px; font-weight: 800; margin-top: 4px; color: #5ce1a6; }
+    .roulette-box {
+      position: relative;
+      background: #120f21;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 14px 8px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .pointer {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: linear-gradient(to bottom, #63e6ff, #c084fc);
+      z-index: 5;
+      box-shadow: 0 0 12px rgba(139, 92, 246, 0.9);
+    }
+    .track {
+      display: flex;
+      gap: 10px;
+      transition: transform 2.6s cubic-bezier(0.12, 0.8, 0.2, 1);
+      will-change: transform;
+    }
+    .slot {
+      min-width: 105px;
+      height: 110px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .slot-icon { font-size: 32px; }
+    .slot-name { font-size: 12px; font-weight: 600; color: #e2ddf3; text-align: center; }
+    .info-box {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .info-title { font-size: 14px; font-weight: 700; }
+    .info-sub { font-size: 12px; color: #a7a0c2; margin-top: 3px; }
+    .spin-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(90deg, #5b6cff, #b85cff, #ff6ec7);
+      box-shadow: 0 10px 25px rgba(155, 92, 255, 0.35);
+    }
+    .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      font-size: 12px;
+      color: #9e97ba;
+    }
+    .clear-btn {
+      background: none;
+      border: none;
+      color: #c4b5fd;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      min-height: 24px;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="badge">● ДЕМО-РЕЖИМ • ВІРТУАЛЬНІ ОЧКИ</div>
+      <div class="title">.Kravaviy 🎁</div>
+      <div class="subtitle">Крути рулетку та вибивай віртуальні демо-подарунки для розваги</div>
+    </div>
+
+    <div class="stats">
+      <div class="card">
+        <div>
+          <div class="card-label">Демо-баланс</div>
+          <div class="card-val" id="balance">100</div>
+        </div>
+        <div style="font-size:26px;">💰</div>
+      </div>
+      <div class="card">
+        <div>
+          <div class="card-label">Подарунків</div>
+          <div class="card-val" id="giftsCount" style="color:#ffd166;">0</div>
+        </div>
+        <div style="font-size:26px;">🎁</div>
+      </div>
+    </div>
+
+    <div class="roulette-box">
+      <div class="pointer"></div>
+      <div class="track" id="track"></div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-title" id="statusTitle">Готовий до гри?</div>
+      <div class="info-sub" id="statusSub">Вартість одного спіну: 10 демо-монет</div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="spin()">🎰 Крутити демо-подарунок</button>
+
+    <div class="history-head">
+      <span>ОСТАННІ ДЕМО-ПОДАРУНКИ</span>
+      <button class="clear-btn" onclick="clearHistory()">Очистити</button>
+    </div>
+    <div class="history-list" id="history"></div>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const ITEMS = [
+      { name: "Порожній спін", icon: "🍀", reward: 0, isGift: false },
+      { name: "Плюшевий ведмедик", icon: "🧸", reward: 20, isGift: true },
+      { name: "Діамант", icon: "💎", reward: 50, isGift: true },
+      { name: "Торт", icon: "🎂", reward: 15, isGift: true },
+      { name: "Троянда", icon: "🌹", reward: 10, isGift: true },
+      { name: "Кубок", icon: "🏆", reward: 35, isGift: true }
+    ];
+
+    let balance = 100;
+    let giftsCount = 0;
+    let isSpinning = false;
+    const SLOT_WIDTH = 115; // 105px width + 10px gap
+    const REPEAT_COUNT = 8;
+
+    const track = document.getElementById("track");
+    const balanceEl = document.getElementById("balance");
+    const giftsEl = document.getElementById("giftsCount");
+    const spinBtn = document.getElementById("spinBtn");
+    const statusTitle = document.getElementById("statusTitle");
+    const statusSub = document.getElementById("statusSub");
+    const historyEl = document.getElementById("history");
+
+    function buildTrack() {
+      track.innerHTML = "";
+      for (let r = 0; r < REPEAT_COUNT; r++) {
+        for (let i = 0; i < ITEMS.length; i++) {
+          const item = ITEMS[i];
+          const div = document.createElement("div");
+          div.className = "slot";
+          div.innerHTML = `<div class="slot-icon">${item.icon}</div><div class="slot-name">${item.name}</div>`;
+          track.appendChild(div);
+        }
+      }
+    }
+
+    function updateUI() {
+      balanceEl.textContent = balance;
+      giftsEl.textContent = giftsCount;
+      if (balance < 10) {
+        balance = 100;
+        balanceEl.textContent = balance;
+        statusSub.textContent = "Баланс поповнено до 100 демо-монет!";
+      }
+    }
+
+    function spin() {
+      if (isSpinning) return;
+      if (balance < 10) {
+        updateUI();
+        return;
+      }
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      balance -= 10;
+      balanceEl.textContent = balance;
+
+      const winIndex = Math.floor(Math.random() * ITEMS.length);
+      const wonItem = ITEMS[winIndex];
+
+      // Скидаємо позицію без анімації
+      track.style.transition = "none";
+      track.style.transform = "translateX(0px)";
+
+      const targetSlotIndex = (REPEAT_COUNT - 2) * ITEMS.length + winIndex;
+      const boxCenter = track.parentElement.clientWidth / 2;
+      const slotCenter = targetSlotIndex * SLOT_WIDTH + 52.5;
+      const finalOffset = -(slotCenter - boxCenter);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          track.style.transition = "transform 2.6s cubic-bezier(0.12, 0.8, 0.2, 1)";
+          track.style.transform = `translateX(${finalOffset}px)`;
+        });
+      });
+
+      statusTitle.textContent = "Крутимо рулетку...";
+      statusSub.textContent = "Очікуємо результат";
+
+      setTimeout(() => {
+        if (wonItem.isGift) {
+          giftsCount += 1;
+          balance += wonItem.reward;
+          statusTitle.textContent = `Випало: ${wonItem.icon} ${wonItem.name}!`;
+          statusSub.textContent = `+${wonItem.reward} демо-монет до балансу`;
+
+          const pill = document.createElement("div");
+          pill.className = "pill";
+          pill.textContent = `${wonItem.icon} ${wonItem.name}`;
+          historyEl.prepend(pill);
+        } else {
+          statusTitle.textContent = `${wonItem.icon} ${wonItem.name}`;
+          statusSub.textContent = "Спробуй ще раз!";
+        }
+
+        updateUI();
+        isSpinning = false;
+        spinBtn.disabled = false;
+      }, 2650);
+    }
+
+    function clearHistory() {
+      historyEl.innerHTML = "";
+    }
+
+    buildTrack();
+    updateUI();
+  </script>
+</body>
+</html>
